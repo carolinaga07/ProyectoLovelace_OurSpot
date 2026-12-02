@@ -17,20 +17,12 @@ public class ReportesService(IDbContextFactory<Contexto> contextFactory)
         "Aniversario", "Boda", "Cumpleaños", "Celebración Religiosa", "Graduación", "Funeral"
     };
 
-    public async Task<List<int>> ObtenerAnios()
+    public Task<List<int>> ObtenerAnios()
     {
-        await using var contexto = await contextFactory.CreateDbContextAsync();
+        var anios = Enumerable.Range(2020, DateTime.Now.Year - 2020 + 1)
+            .OrderByDescending(a => a).ToList();
 
-        var anios = await contexto.Eventos
-            .Where(e => !e.Eliminado)
-            .Select(e => e.FechaInicio.Year)
-            .Distinct()
-            .ToListAsync();
-
-        if (!anios.Contains(DateTime.Now.Year))
-            anios.Add(DateTime.Now.Year);
-
-        return anios.OrderByDescending(a => a).ToList();
+        return Task.FromResult(anios);
     }
 
     public async Task<ReporteGeneralDto> ObtenerReporte(int anio)

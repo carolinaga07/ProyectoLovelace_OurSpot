@@ -36,14 +36,16 @@
 }
 
 .selector-anio {
-    width: 100px;
-    background-color: var(--color-principal);
+    width: 110px;
+    background-color: #2D5056;
     color: white;
-    border: 1px solid var(--color-principal);
-    background-image: none;
-    text-align: center;
-    padding: 8px 12px;
+    border: 1px solid #2D5056;
+    padding: 8px 32px 8px 12px;
     cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
 }
 
     .selector-anio option {
