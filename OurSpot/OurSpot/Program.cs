@@ -6,7 +6,7 @@ using OurSpot.Context;
 using OurSpot.Security;
 using OurSpot.Services;
 using OurSpot.Hubs;
-
+using ApexCharts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,6 +67,9 @@ builder.Services.AddBlazorBootstrap();
 
 builder.Services.AddHttpClient<NotificacionesApiService>();
 builder.Services.AddHostedService<EventosBackgroundService>();
+
+builder.Services.AddApexCharts();
+builder.Services.AddScoped<ReportesService>();
 
 builder.Services.AddHttpContextAccessor();
 
