@@ -14,8 +14,7 @@ public class EventoImagenesService(
     private const int MaxImagenes = 20;
 
     private string CarpetaImagenes =>
-        Path.Combine(environment.ContentRootPath,
-            "ArchivosPrivados", "Eventos");
+        Path.Combine(environment.WebRootPath, "ArchivosPrivados", "Eventos");
 
     public async Task<List<EventoImagenDto>> ObtenerImagenes(
         int eventoId,
