@@ -1,5 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
+	<PropertyGroup>
+		<StaticWebAssetEndpointExclusionPattern>$(StaticWebAssetEndpointExclusionPattern);ArchivosPrivados/**</StaticWebAssetEndpointExclusionPattern>
+	</PropertyGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -9,8 +13,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="wwwroot\ArchivosPrivados\Eventos\3bdbe8b770a848c491194b863ae8dbf0.jpg" />
+    <None Include="wwwroot\ArchivosPrivados\Eventos\6b8d94eb5ca24ec4b6ab67c33dd8a7c3.jpg" />
+    <None Include="wwwroot\ArchivosPrivados\Eventos\b31bf5d417714a509c7566896eb34419.jpg" />
+    <None Include="wwwroot\ArchivosPrivados\Eventos\e28f1f57fd1444d5bc23c6b4f0e5ef61.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
 
     <PackageReference Include="Aplicada1.Core" Version="1.1.0" />
+
+    <PackageReference Include="Blazor-ApexCharts" Version="8.0.0" />
     <PackageReference Include="Blazor.Bootstrap" Version="4.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" Version="10.0.12" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />

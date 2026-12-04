@@ -1,609 +1,390 @@
-﻿@attribute [Authorize(Roles = "Administrador")]
-@page "/reportes"
+﻿@page "/reportes"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "Administrador")]
+@using ApexCharts
 
-<PageTitle>Reporte general</PageTitle>
+@inject ReportesService reportesService
+@inject IJSRuntime JS
 
-<div class="reporte-page">
+<PageTitle>Reporte General - OurSpot</PageTitle>
+
+<div class="container-fluid ourspot-reportes">
 
     @* Encabezado *@
-    <div class="reporte-header">
-
-        <h1>Reporte general</h1>
-
-        <div class="reporte-controles">
-
-            <div class="anio-control">
-                <span>Año:</span>
-
-                <button type="button">
-                    2026
-                    <i class="bi bi-chevron-down"></i>
-                </button>
-            </div>
-
-            <button type="button" class="exportar">
-                <i class="bi bi-download"></i>
-                Exportar reporte
-            </button>
-
+    <div class="reporte-encabezado">
+        <div>
+            <h3>Reporte general</h3>
+            <span class="reporte-subtitulo">Análisis y estadísticas de eventos</span>
         </div>
 
+        <div class="reporte-filtros">
+            <label><strong>Año:</strong></label>
+
+            <select class="form-select selector-anio" @bind="AnioSeleccionado" @bind:after="CargarReporte" disabled="@Cargando">
+                @foreach (var anio in Anios)
+                {
+                    <option value="@anio">@anio</option>
+                }
+            </select>
+
+            <button class="btn btn-reporte" @onclick="ExportarReporte" disabled="@Cargando">
+                <i class="bi bi-download me-2"></i>Exportar reporte
+            </button>
+        </div>
     </div>
 
-
-    @* Tarjetas *@
-    <div class="resumen-grid">
-
-        <div class="resumen-card">
-            <div class="resumen-titulo">
-                <i class="bi bi-check-circle"></i>
-                <span>Eventos realizados</span>
-            </div>
-
-            <strong>97</strong>
-
-            <button type="button">
-                Ver más detalles
-                <i class="bi bi-arrow-right"></i>
-            </button>
+    @if (Cargando)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border" style="color: #2D5056;" role="status"></div>
+            <p class="mt-3 text-muted">Cargando reporte...</p>
         </div>
+    }
+    else if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-danger">@Error</div>
 
+        <button class="btn btn-reporte" @onclick="CargarReporte">
+            <i class="bi bi-arrow-clockwise me-2"></i>Reintentar
+        </button>
+    }
+    else
+    {
+        <div @key="VersionReporte">
 
-        <div class="resumen-card">
-            <div class="resumen-titulo">
-                <i class="bi bi-calendar-event"></i>
-                <span>Eventos próximos</span>
-            </div>
+            @* Tarjetas estadísticas *@
+            <div class="reporte-estadisticas">
 
-            <strong>22</strong>
-
-            <button type="button">
-                Ver más detalles
-                <i class="bi bi-arrow-right"></i>
-            </button>
-        </div>
-
-
-        <div class="resumen-card">
-            <div class="resumen-titulo">
-                <i class="bi bi-x-circle"></i>
-                <span>Eventos cancelados</span>
-            </div>
-
-            <strong>7</strong>
-
-            <button type="button">
-                Ver más detalles
-                <i class="bi bi-arrow-right"></i>
-            </button>
-        </div>
-
-
-        <div class="resumen-card">
-            <div class="resumen-titulo">
-                <i class="bi bi-people"></i>
-                <span>Eventos públicos</span>
-            </div>
-
-            <strong>52</strong>
-
-            <button type="button">
-                Ver más detalles
-                <i class="bi bi-arrow-right"></i>
-            </button>
-        </div>
-
-
-        <div class="resumen-card">
-            <div class="resumen-titulo">
-                <i class="bi bi-lock"></i>
-                <span>Eventos privados</span>
-            </div>
-
-            <strong>17</strong>
-
-            <button type="button">
-                Ver más detalles
-                <i class="bi bi-arrow-right"></i>
-            </button>
-        </div>
-
-    </div>
-
-
-    @* Gráficas superiores *@
-    <div class="graficas-superiores">
-
-        @* Eventos del mes *@
-        <section class="reporte-panel eventos-mes">
-
-            <h2>Eventos del mes</h2>
-
-            <div class="grafica-barras">
-
-                <div class="eje-y">
-                    <span>20</span>
-                    <span>15</span>
-                    <span>10</span>
-                    <span>5</span>
-                    <span>0</span>
+                <div class="estadistica-card">
+                    <div class="estadistica-titulo">
+                        <i class="bi bi-check-circle"></i>
+                        <span>Eventos realizados</span>
+                    </div>
+                    <h2>@Reporte.Realizados</h2>
+                    <span class="estadistica-descripcion">Eventos finalizados</span>
                 </div>
 
-                <div class="area-grafica">
+                <div class="estadistica-card">
+                    <div class="estadistica-titulo">
+                        <i class="bi bi-calendar-event"></i>
+                        <span>Eventos próximos</span>
+                    </div>
+                    <h2>@Reporte.Proximos</h2>
+                    <span class="estadistica-descripcion">Pendientes por realizar</span>
+                </div>
 
-                    <div class="lineas">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        <span></span>
+                <div class="estadistica-card">
+                    <div class="estadistica-titulo">
+                        <i class="bi bi-x-circle"></i>
+                        <span>Eventos cancelados</span>
+                    </div>
+                    <h2>@Reporte.Cancelados</h2>
+                    <span class="estadistica-descripcion">Eventos suspendidos</span>
+                </div>
+
+                <div class="estadistica-card">
+                    <div class="estadistica-titulo">
+                        <i class="bi bi-people"></i>
+                        <span>Eventos públicos</span>
+                    </div>
+                    <h2>@Reporte.Publicos</h2>
+                    <span class="estadistica-descripcion">De acceso público</span>
+                </div>
+
+                <div class="estadistica-card">
+                    <div class="estadistica-titulo">
+                        <i class="bi bi-lock"></i>
+                        <span>Eventos privados</span>
+                    </div>
+                    <h2>@Reporte.Privados</h2>
+                    <span class="estadistica-descripcion">De acceso privado</span>
+                </div>
+
+            </div>
+
+            @* Gráficos superiores *@
+            <div class="reporte-fila-superior">
+
+                @* Eventos por mes *@
+                <div class="reporte-card">
+                    <div class="reporte-card-header">
+                        <h5>Eventos por mes</h5>
                     </div>
 
-                    <div class="columnas">
+                    <div class="reporte-card-body">
+                        <ApexChart TItem="EventosMensualesDto" Options="OpcionesMensuales" Height="320">
 
-                        @* Enero *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 65%;"
-                                      title="13 realizados"></span>
+                            <ApexPointSeries TItem="EventosMensualesDto"
+                                             Items="Reporte.EventosMensuales"
+                                             Name="Realizados"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(e => e.Mes)"
+                                             YValue="@(e => e.Realizados)" />
 
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
+                            <ApexPointSeries TItem="EventosMensualesDto"
+                                             Items="Reporte.EventosMensuales"
+                                             Name="Próximos"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(e => e.Mes)"
+                                             YValue="@(e => e.Proximos)" />
 
-                                <span class="barra cancelados"
-                                      style="height: 5%;"
-                                      title="1 cancelado"></span>
-                            </div>
+                            <ApexPointSeries TItem="EventosMensualesDto"
+                                             Items="Reporte.EventosMensuales"
+                                             Name="Cancelados"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(e => e.Mes)"
+                                             YValue="@(e => e.Cancelados)" />
 
-                            <span>Ene</span>
-                        </div>
-
-
-                        @* Febrero *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 45%;"
-                                      title="9 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 5%;"
-                                      title="1 cancelado"></span>
-                            </div>
-
-                            <span>Feb</span>
-                        </div>
-
-
-                        @* Marzo *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 50%;"
-                                      title="10 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 0%;"
-                                      title="0 cancelados"></span>
-                            </div>
-
-                            <span>Mar</span>
-                        </div>
-
-
-                        @* Abril *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 65%;"
-                                      title="13 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 5%;"
-                                      title="1 cancelado"></span>
-                            </div>
-
-                            <span>Abr</span>
-                        </div>
-
-
-                        @* Mayo *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 45%;"
-                                      title="9 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 3%;"
-                                      title="1 cancelado"></span>
-                            </div>
-
-                            <span>May</span>
-                        </div>
-
-
-                        @* Junio *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 60%;"
-                                      title="12 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 0%;"
-                                      title="0 cancelados"></span>
-                            </div>
-
-                            <span>Jun</span>
-                        </div>
-
-
-                        @* Julio *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 55%;"
-                                      title="11 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 3%;"
-                                      title="1 cancelado"></span>
-                            </div>
-
-                            <span>Jul</span>
-                        </div>
-
-
-                        @* Agosto *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 45%;"
-                                      title="9 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 5%;"
-                                      title="1 cancelado"></span>
-                            </div>
-
-                            <span>Ago</span>
-                        </div>
-
-
-                        @* Septiembre *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 65%;"
-                                      title="13 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 0%;"
-                                      title="0 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 5%;"
-                                      title="1 cancelado"></span>
-                            </div>
-
-                            <span>Sep</span>
-                        </div>
-
-
-                        @* Octubre *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 0%;"
-                                      title="0 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 30%;"
-                                      title="8 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 0%;"
-                                      title="0 cancelados"></span>
-                            </div>
-
-                            <span>Oct</span>
-                        </div>
-
-
-                        @* Noviembre *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 0%;"
-                                      title="0 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 35%;"
-                                      title="7 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 0%;"
-                                      title="0 cancelados"></span>
-                            </div>
-
-                            <span>Nov</span>
-                        </div>
-
-
-                        @* Diciembre *@
-                        <div class="grupo-mes">
-                            <div class="barras">
-                                <span class="barra realizados"
-                                      style="height: 0%;"
-                                      title="0 realizados"></span>
-
-                                <span class="barra proximos"
-                                      style="height: 40%;"
-                                      title="7 próximos"></span>
-
-                                <span class="barra cancelados"
-                                      style="height: 0%;"
-                                      title="0 cancelados"></span>
-                            </div>
-
-                            <span>Dic</span>
-                        </div>
+                        </ApexChart>
                     </div>
                 </div>
-            </div>
 
-
-            <div class="leyenda">
-
-                <div>
-                    <span class="leyenda-color realizados"></span>
-                    Realizados
-                </div>
-
-                <div>
-                    <span class="leyenda-color proximos"></span>
-                    Próximos
-                </div>
-
-                <div>
-                    <span class="leyenda-color cancelados"></span>
-                    Cancelados
-                </div>
-
-            </div>
-
-        </section>
-
-
-        @* Eventos por tipo *@
-        <section class="reporte-panel eventos-tipo">
-
-            <h2>Eventos por tipo</h2>
-
-            <div class="tipo-contenido">
-
-                <div class="grafica-dona">
-
-                    <span class="porcentaje-dona porcentaje-publico">
-                        75%
-                    </span>
-
-                    <span class="porcentaje-dona porcentaje-privado">
-                        25%
-                    </span>
-
-                    <div class="dona-centro"></div>
-
-                </div>
-
-
-                <div class="tipo-datos">
-
-                    <div>
-                        <span class="tipo-color publico"></span>
-                        <span>Públicos</span>
-                        <strong>52</strong>
+                @* Eventos por tipo *@
+                <div class="reporte-card">
+                    <div class="reporte-card-header">
+                        <h5>Eventos por tipo</h5>
                     </div>
 
-                    <div>
-                        <span class="tipo-color privado"></span>
-                        <span>Privados</span>
-                        <strong>17</strong>
+                    <div class="reporte-card-body">
+                        @if (Reporte.Publicos + Reporte.Privados > 0)
+                        {
+                            <ApexChart TItem="EventosTipoDto" Options="OpcionesTipos" Height="290">
+
+                                <ApexPointSeries TItem="EventosTipoDto"
+                                                 Items="Reporte.EventosTipos"
+                                                 Name="Eventos"
+                                                 SeriesType="SeriesType.Donut"
+                                                 XValue="@(e => e.Tipo)"
+                                                 YValue="@(e => e.Cantidad)" />
+
+                            </ApexChart>
+
+                            <div class="reporte-total">
+                                Total de eventos: <strong>@(Reporte.Publicos + Reporte.Privados)</strong>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="reporte-vacio">
+                                <i class="bi bi-pie-chart"></i>
+                                <span>No hay eventos registrados.</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div>
+
+            @* Gráficos inferiores *@
+            <div class="reporte-fila-inferior">
+
+                @* Paquetes más solicitados *@
+                <div class="reporte-card">
+                    <div class="reporte-card-header">
+                        <h5>Paquetes más solicitados</h5>
                     </div>
 
-                    <p>
-                        Total <strong>69</strong>
-                    </p>
+                    <div class="reporte-card-body">
+                        @if (Reporte.Paquetes.Any(p => p.Cantidad > 0))
+                        {
+                            <ApexChart TItem="PaquetesReporteDto" Options="OpcionesPaquetes" Height="320">
 
+                                <ApexPointSeries TItem="PaquetesReporteDto"
+                                                 Items="Reporte.Paquetes"
+                                                 Name="Paquetes"
+                                                 SeriesType="SeriesType.Pie"
+                                                 XValue="@(p => p.Categoria)"
+                                                 YValue="@(p => p.Cantidad)" />
+
+                            </ApexChart>
+                        }
+                        else
+                        {
+                            <div class="reporte-vacio">
+                                <i class="bi bi-box-seam"></i>
+                                <span>No hay paquetes registrados.</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                @* Proveedores destacados *@
+                <div class="reporte-card">
+                    <div class="reporte-card-header">
+                        <h5>Proveedores más destacados</h5>
+                    </div>
+
+                    <div class="reporte-card-body">
+                        @if (Reporte.Proveedores.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover tabla-proveedores">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Proveedor</th>
+                                            <th>Servicio</th>
+                                            <th>Eventos</th>
+                                            <th>Calificación*</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @foreach (var proveedor in Reporte.Proveedores)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <span class="posicion-proveedor">@(Reporte.Proveedores.IndexOf(proveedor) + 1)</span>
+                                                </td>
+                                                <td class="fw-semibold">@proveedor.Proveedor</td>
+                                                <td>@proveedor.Servicio</td>
+                                                <td>@proveedor.Eventos</td>
+                                                <td>
+                                                    @if (proveedor.Calificacion.HasValue)
+                                                    {
+                                                        <span class="calificacion-proveedor">
+                                                            <i class="bi bi-star-fill"></i>
+                                                            @proveedor.Calificacion.Value.ToString("N1")
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">Sin calificar</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <small class="text-muted">Promedio de calificaciones de los eventos asociados al proveedor.</small>
+                        }
+                        else
+                        {
+                            <div class="reporte-vacio">
+                                <i class="bi bi-people"></i>
+                                <span>No hay proveedores destacados para este año.</span>
+                            </div>
+                        }
+                    </div>
                 </div>
 
             </div>
 
-        </section>
+        </div>
+    }
 
-    </div>
-
-
-    @* Parte inferior *@
-    <div class="graficas-inferiores">
-
-        @* Categorías *@
-        <section class="reporte-panel categorias">
-
-            <h2>Categorías de servicio más solicitadas</h2>
-
-            <div class="categorias-contenido">
-
-                <div class="grafica-pastel">
-
-                    <span class="porcentaje-pastel p1">20%</span>
-                    <span class="porcentaje-pastel p2">15%</span>
-                    <span class="porcentaje-pastel p3">10%</span>
-                    <span class="porcentaje-pastel p4">13%</span>
-                    <span class="porcentaje-pastel p5">9%</span>
-                    <span class="porcentaje-pastel p6">11%</span>
-                    <span class="porcentaje-pastel p7">8%</span>
-                    <span class="porcentaje-pastel p8">8%</span>
-                    <span class="porcentaje-pastel p9">6%</span>
-
-                </div>
-
-
-                <div class="categorias-lista">
-
-                    <span>
-                        <i class="categoria-color seguridad"></i>
-                        Seguridad
-                    </span>
-
-                    <span>
-                        <i class="categoria-color alimentos"></i>
-                        Alimentos
-                    </span>
-
-                    <span>
-                        <i class="categoria-color accesorios"></i>
-                        Accesorios
-                    </span>
-
-                    <span>
-                        <i class="categoria-color objetos"></i>
-                        Objetos de uso único
-                    </span>
-
-                    <span>
-                        <i class="categoria-color refrigerado"></i>
-                        Refrigerado
-                    </span>
-
-                    <span>
-                        <i class="categoria-color entretenimiento"></i>
-                        Entretenimiento
-                    </span>
-
-                    <span>
-                        <i class="categoria-color renta"></i>
-                        Renta
-                    </span>
-
-                    <span>
-                        <i class="categoria-color decoraciones"></i>
-                        Decoraciones
-                    </span>
-
-                    <span>
-                        <i class="categoria-color otros"></i>
-                        Otros
-                    </span>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        @* Proveedores *@
-        <section class="reporte-panel proveedores">
-
-            <h2>Proveedores más destacados</h2>
-
-            <div class="tabla-contenedor">
-
-                <table>
-
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Proveedor</th>
-                            <th>Servicio vendido</th>
-                            <th>Eventos</th>
-                            <th>Calificación</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        <tr>
-                            <td>1</td>
-                            <td>AudioMax</td>
-                            <td>Sonido</td>
-                            <td>18</td>
-                            <td>4.9</td>
-                        </tr>
-
-                        <tr>
-                            <td>2</td>
-                            <td>Elegance Eventos</td>
-                            <td>Decoración</td>
-                            <td>15</td>
-                            <td>4.8</td>
-                        </tr>
-
-                        <tr>
-                            <td>3</td>
-                            <td>Dulce Encanto</td>
-                            <td>Repostería</td>
-                            <td>13</td>
-                            <td>4.7</td>
-                        </tr>
-
-                        <tr>
-                            <td>4</td>
-                            <td>Studio 56</td>
-                            <td>Fotografía</td>
-                            <td>11</td>
-                            <td>4.6</td>
-                        </tr>
-
-                        <tr>
-                            <td>5</td>
-                            <td>Carlos Music</td>
-                            <td>Entretenimiento</td>
-                            <td>10</td>
-                            <td>4.5</td>
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </section>
-
+    <div class="reporte-footer">
+        <i class="bi bi-info-circle me-1"></i>
+        Información correspondiente al año @AnioSeleccionado.
     </div>
 
 </div>
+
+@code {
+    private ReporteGeneralDto Reporte = new();
+    private List<int> Anios = new();
+
+    private int AnioSeleccionado = DateTime.Now.Year;
+    private int VersionReporte = 0;
+    private bool Cargando = true;
+    private string Error = string.Empty;
+
+    private ApexChartOptions<EventosMensualesDto> OpcionesMensuales = new()
+    {
+        Chart = new()
+        {
+            FontFamily = "Arial, sans-serif",
+            Toolbar = new() { Show = false }
+        },
+        Colors = new() { "#528D83", "#648FB5", "#CC8589" },
+        DataLabels = new() { Enabled = false },
+        PlotOptions = new()
+        {
+            Bar = new()
+            {
+                Horizontal = false,
+                ColumnWidth = "55%"
+            }
+        },
+        Legend = new() { Position = LegendPosition.Bottom },
+        Yaxis = new()
+        {
+            new() { Min = 0, DecimalsInFloat = 0 }
+        }
+    };
+
+    private ApexChartOptions<EventosTipoDto> OpcionesTipos = new()
+    {
+        Chart = new()
+        {
+            FontFamily = "Arial, sans-serif",
+            Toolbar = new() { Show = false }
+        },
+        Colors = new() { "#648FB5", "#D6AD62" },
+        DataLabels = new() { Enabled = true },
+        Legend = new() { Position = LegendPosition.Bottom },
+        Stroke = new() { Width = 0 },
+        PlotOptions = new()
+        {
+            Pie = new()
+            {
+                Donut = new() { Size = "60%" }
+            }
+        }
+    };
+
+    private ApexChartOptions<PaquetesReporteDto> OpcionesPaquetes = new()
+    {
+        Chart = new()
+        {
+            FontFamily = "Arial, sans-serif",
+            Toolbar = new() { Show = false }
+        },
+        Colors = new()
+        {
+            "#B9CF91",
+            "#E8AEAC",
+            "#E5D79B",
+            "#B6A2CF",
+            "#A3C6D3",
+            "#929494"
+        },
+        DataLabels = new() { Enabled = true },
+        Legend = new() { Position = LegendPosition.Bottom },
+        Stroke = new() { Width = 0 }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarReporte();
+    }
+
+    private async Task CargarReporte()
+    {
+        Cargando = true;
+        Error = string.Empty;
+
+        try
+        {
+            Anios = await reportesService.ObtenerAnios();
+            Reporte = await reportesService.ObtenerReporte(AnioSeleccionado);
+            VersionReporte++;
+        }
+        catch (Exception ex)
+        {
+            Error = "No fue posible cargar el reporte.";
+            Console.WriteLine(ex);
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task ExportarReporte()
+    {
+        await JS.InvokeVoidAsync("window.print");
+    }
+}
