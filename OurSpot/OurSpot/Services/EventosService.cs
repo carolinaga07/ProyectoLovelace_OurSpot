@@ -114,7 +114,7 @@ public class EventosService(
             .Where(e => !e.Eliminado && e.Estado != "Cancelado")
             .ToListAsync();
 
-        var ahora = DateTime.Now;
+        var ahora = ObtenerHoraLocal();
 
         foreach (var evento in eventos)
         {
@@ -224,7 +224,7 @@ public class EventosService(
         evento.Estado = notificacion.EstadoNuevo;
 
         notificacion.Confirmada = true;
-        notificacion.FechaConfirmacion = DateTime.Now;
+        notificacion.FechaConfirmacion = ObtenerHoraLocal();
 
         var guardado = await contexto.SaveChangesAsync() > 0;
 
@@ -279,7 +279,7 @@ public class EventosService(
         foreach (var notificacion in notificaciones)
         {
             notificacion.Confirmada = true;
-            notificacion.FechaConfirmacion = DateTime.Now;
+            notificacion.FechaConfirmacion = ObtenerHoraLocal();
         }
 
         return await contexto.SaveChangesAsync() > 0;
@@ -299,7 +299,7 @@ public class EventosService(
         if (evento == null)
             return false;
 
-        var ahora = DateTime.Now;
+        var ahora = ObtenerHoraLocal();
         var inicio = evento.FechaInicio.ToDateTime(evento.HoraInicio);
         var cierre = evento.FechaCierre.ToDateTime(evento.HoraCierre);
 
@@ -423,7 +423,7 @@ public class EventosService(
         var cierre = nuevoEvento.FechaCierre
             .ToDateTime(nuevoEvento.HoraCierre);
 
-        if (inicio < DateTime.Now || cierre <= inicio)
+        if (inicio < ObtenerHoraLocal() || cierre <= inicio)
             return false;
 
         if (string.IsNullOrWhiteSpace(nuevoEvento.Nombre) ||
@@ -635,7 +635,7 @@ public class EventosService(
         var inicio = datos.FechaInicio.ToDateTime(datos.HoraInicio);
         var cierre = datos.FechaCierre.ToDateTime(datos.HoraCierre);
 
-        if (inicio < DateTime.Now || cierre <= inicio)
+        if (inicio < ObtenerHoraLocal() || cierre <= inicio)
             return false;
 
         if (string.IsNullOrWhiteSpace(datos.Nombre) ||
@@ -797,6 +797,14 @@ public class EventosService(
             .ToList();
     }
 
+    private static DateTime ObtenerHoraLocal()
+    {
+        var zonaHoraria = TimeZoneInfo.FindSystemTimeZoneById(
+            "America/Santo_Domingo");
 
+        return TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.UtcNow,
+            zonaHoraria);
+    }
 
 }
